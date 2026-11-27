@@ -8,6 +8,7 @@ from io import BytesIO
 from Backend.detector import load_model, detect_objects
 
 
+# Initialize FastAPI
 app = FastAPI(
     title="AgriAI YOLO Image Detection API",
     description="Animal and object detection using YOLO",
@@ -15,6 +16,7 @@ app = FastAPI(
 )
 
 
+# CORS Configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -24,6 +26,7 @@ app.add_middleware(
 )
 
 
+# Home Endpoint
 @app.get("/")
 def home():
     return {
@@ -32,22 +35,27 @@ def home():
     }
 
 
+# Health Check Endpoint
 @app.get("/health")
-def health():
+@app.get("/api/v1/health")
+def health_check():
     try:
         load_model()
+
         return {
             "status": "healthy",
-            "model_loaded": True
+            "model_loaded": True,
+            "message": "YOLO model is ready"
         }
+
     except Exception as error:
         raise HTTPException(
             status_code=503,
-            detail=str(error)
+            detail=f"Model loading failed: {str(error)}"
         )
 
 
-# YOLO IMAGE DETECTION
+# YOLO Image Detection Endpoint
 @app.post("/api/v1/detection/predict")
 async def image_detection(
     img: UploadFile = File(...),
@@ -65,6 +73,7 @@ async def image_detection(
             detail="Upload JPG, PNG or WEBP images only"
         )
 
+    # Read uploaded image
     contents = await img.read()
 
     if not contents:
@@ -73,12 +82,14 @@ async def image_detection(
             detail="Please upload an image"
         )
 
+    # Validate image size
     if len(contents) > 10 * 1024 * 1024:
         raise HTTPException(
             status_code=413,
             detail="Maximum image size is 10 MB"
         )
 
+    # Validate image content
     try:
         image = Image.open(BytesIO(contents))
         image.load()
@@ -90,6 +101,7 @@ async def image_detection(
             detail="Invalid image file"
         )
 
+    # Run YOLO detection
     try:
         result = await run_in_threadpool(
             detect_objects,
@@ -99,7 +111,7 @@ async def image_detection(
 
         return {
             "success": True,
-            "filename": img.filename,
+            "filename": img.filename or "uploaded_image",
             **result
         }
 
