@@ -15,14 +15,30 @@ app = FastAPI(
     version="1.0.0"
 )
 
+origins = [
+    "https://ais-dev-lrnrtuem5gbgnhccgy4xdz-87193955507.asia-southeast1.run.app",
+]
 
-# CORS Configuration
+# # CORS Configuration
+# app.add_middleware(
+#     CORSMiddleware,
+#     allow_origins=["*"],
+#     allow_credentials=False,
+#     allow_methods=["*"],
+#     allow_headers=["*"]
+# )
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"]
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "Accept",
+    ],
 )
 
 
